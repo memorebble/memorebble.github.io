@@ -1,0 +1,5 @@
+# Everyone may read everything, search engines and AI assistants too
+User-agent: *
+Allow: /
+
+Sitemap: https://memorebble.github.io/sitemap.xml
