@@ -64,6 +64,13 @@ a:focus-visible .icon { outline: 5px solid #fff; outline-offset: 3px; }
 @media (min-aspect-ratio: 1/1) { .text b span { display: inline; } .text small { max-width: none; } main { --icon: min(24vw, 31vh); --side: calc(25% - var(--icon) * .3); } }
 @media (hover: hover) { main:has(.top:hover) { --line: 53%; } main:has(.end:hover) { --line: 47%; } }
 @media (prefers-reduced-motion: reduce) { main { transition: none; } }
+/* The chosen half opens: its icon folds into a dot, which the next page unfolds */
+main.open { transition: --line .5s cubic-bezier(.5, 0, .2, 1); }
+.open .go .icon { border-color: transparent; transition: border-color .15s; }
+.open .go img { visibility: hidden; }
+.open .go .text { animation: roll .15s ease-in forwards; }
+@keyframes roll { from { clip-path: inset(0); } to { clip-path: inset(0 0 100%); } }
+.fold { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: #000; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body>
@@ -78,5 +85,93 @@ a:focus-visible .icon { outline: 5px solid #fff; outline-offset: 3px; }
   <span class="icon"><img src="assets/icon.svg" alt=""></span>
 </a>
 </main>
+<script>
+// The opening of the two pages, backwards: the icon folds into a dot in the middle, in the 500 ms it takes to unfold
+{
+  // The lines of both icons: points on a 40 x 40 grid, closed and filled or not
+  const ICONS = {
+    top: [
+      [[[16.4, 17], [12.2, 12.8], [7.4, 12.8], [7.4, 11.6]]],
+      [[[12.2, 12.8], [12.2, 8], [11, 8]]],
+      [[[24.2, 18.2], [27.32, 12.08]]],
+      [[[31.4, 14], [33.8, 9.2], [26.6, 6.08], [24.2, 10.64]], true],
+      [[[7.4, 21.8], [7.4, 33.8], [32.6, 33.8], [32.6, 21.8], [30.2, 17], [9.8, 17]], true],
+      [[[13.4, 21.8], [17.24, 25.4], [13.4, 29]]],
+      [[[21.2, 29], [26.6, 29]]],
+    ],
+    end: [
+      [[[29.34, 10.72], [10.66, 6.46], [21.17, 21.69]], true],
+      [[[21.17, 21.69], [29.34, 33.54], [15.05, 29.9]], true],
+    ],
+  };
+  const TIME = 500, SHARE = 1 / 2;
+  const main = document.querySelector('main');
+  const clamp = t => Math.max(0, Math.min(1, t));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+  let svg = null;
+
+  const fold = (link, done) => {
+    const w = innerWidth, h = innerHeight, unit = Math.min(w / 200, h / 228), dot = [w / 2, h / 2];
+    const box = link.querySelector('img').getBoundingClientRect();
+    const middle = [box.left + box.width / 2, box.top + box.height / 2], size = box.width;
+
+    const lines = ICONS[link.classList.contains('top') ? 'top' : 'end'].map(([points, closed]) => ({
+      points: points.map(p => p.map((a, i) => middle[i] + (a / 40 - .5) * size)), closed }));
+
+    // The corners next to the middle of the screen go first and pull the others along
+    const points = lines.flatMap(line => line.points), far = points.map(p => Math.hypot(p[0] - dot[0], p[1] - dot[1]));
+    const order = [...new Set(far)].sort((a, b) => b - a), turn = far.map(a => order.indexOf(a)), count = order.length, past = 1 + 16 / 66;
+    const at = (t, i) => ease(clamp((clamp(t) - turn[i] * (1 - SHARE) / count) / SHARE));
+
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'fold');
+    svg.setAttribute('aria-hidden', 'true');
+    document.body.append(svg);
+    // From the dot, at 0, to the icon, at 1
+    const draw = t => {
+      const now = points.map((p, i) => p.map((a, j) => {
+        const there = mix(dot[j], middle[j] + (a - middle[j]) * past, at(t / .75, i));
+        return middle[j] + (there - middle[j]) * mix(1, 1 / past, at((t - .125) / .75, i));
+      }));
+      let n = 0;
+      svg.innerHTML = lines.map(({ points: { length }, closed }) =>
+        `<path d="M${now.slice(n, n += length).map(p => p.map(a => a.toFixed(2)).join(' ')).join('L')}${closed ? 'Z' : ''}" fill="${closed ? '#fff' : 'none'}"/>`).join('');
+      svg.setAttribute('stroke-width', mix(8 * unit, size * .06, ease(clamp(4 * t))).toFixed(2));
+    };
+    let began;
+    const next = now => {
+      if (!svg) return;
+      began ??= now;
+      const t = 1 - clamp((now - began) / TIME);
+      draw(t);
+      if (t > 0) requestAnimationFrame(next); else requestAnimationFrame(done);
+    };
+    draw(1);
+    requestAnimationFrame(next);
+  };
+
+  for (const link of document.querySelectorAll('main a')) link.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    if (svg) return;
+    // So that the next page is there when the icon is folded
+    fetch(link.href).catch(() => {});
+    fold(link, () => { if (svg) location.href = link.href; });
+    link.classList.add('go');
+    main.classList.add('open');
+    main.style.setProperty('--line', link.classList.contains('top') ? '120%' : '-20%');
+  });
+  // Back from one of the pages
+  addEventListener('pageshow', e => {
+    if (!e.persisted || !svg) return;
+    svg.remove();
+    svg = null;
+    main.classList.remove('open');
+    main.style.removeProperty('--line');
+    document.querySelector('.go').classList.remove('go');
+  });
+}
+</script>
 </body>
 </html>
