@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memorebble: Pebble Workbench and Memorebble OS</title>
 <meta name="description" content="Make apps and watchfaces with Pebble Workbench, or bring the colour timeline back with Memorebble OS.">
-<meta name="theme-color" content="#ff5555">
+<meta name="theme-color" content="#fa4a36">
 <link rel="canonical" href="https://memorebble.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://memorebble.github.io/">
@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://memorebble.github.io/assets/preview-home.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A red half that says Pebble Workbench and a blue half that says Memorebble OS">
+<meta property="og:image:alt" content="An orange half that says Pebble Workbench and a blue half that says Memorebble OS">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
@@ -44,7 +44,7 @@ main {
   transition: --line .2s ease-out;
 }
 a { position: absolute; inset: 0; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.top { background: #f55; clip-path: polygon(0 0, 100% 0, 100% calc(var(--line) - var(--slope) - var(--half)), 0 calc(var(--line) + var(--slope) - var(--half))); }
+.top { background: #fa4a36; clip-path: polygon(0 0, 100% 0, 100% calc(var(--line) - var(--slope) - var(--half)), 0 calc(var(--line) + var(--slope) - var(--half))); }
 .end { background: #0af; clip-path: polygon(0 calc(var(--line) + var(--slope) + var(--half)), 100% calc(var(--line) - var(--slope) + var(--half)), 100% 100%, 0 100%); }
 .text { position: absolute; }
 .top .text { top: var(--y); right: var(--x); text-align: right; }
@@ -55,9 +55,7 @@ a { position: absolute; inset: 0; color: inherit; text-decoration: none; -webkit
 .top small { margin-left: auto; }
 .icon { position: absolute; width: var(--icon); height: var(--icon); border: clamp(4px, .8vmin, 8px) solid #000; border-radius: 22%; overflow: hidden; }
 .icon img { display: block; width: 100%; height: 100%; }
-/* The Workbench icon is pixel art on a clear background */
-.top .icon { left: calc(var(--x) + 2vw); top: var(--side); padding: calc(var(--icon) * .1); background: #fff; }
-.top .icon img { image-rendering: pixelated; }
+.top .icon { left: calc(var(--x) + 2vw); top: var(--side); }
 .end .icon { right: calc(var(--x) + 2vw); bottom: var(--side); }
 /* Both halves are cut off, so the outline goes around the icon */
 a:focus-visible { outline: none; }
@@ -71,7 +69,7 @@ a:focus-visible .icon { outline: 5px solid #fff; outline-offset: 3px; }
 <h1>Memorebble</h1>
 <main>
 <a class="top" href="Pebble-Workbench/">
-  <span class="icon"><img src="Pebble-Workbench/images/icon.png" alt=""></span>
+  <span class="icon"><img src="Pebble-Workbench/images/icon.svg" alt=""></span>
   <span class="text"><b><span>Pebble</span> <span>Workbench</span></b><small>Make apps and watchfaces</small></span>
 </a>
 <a class="end" href="memorebble-os/">
